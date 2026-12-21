@@ -333,7 +333,7 @@ func (s *session) deliver(id uint32, item packet) {
 }
 
 func (s *session) open(id uint32, sni, route string, dial DialTarget, pair *tls.Certificate) {
-	if route == "" || dial == nil || !time.Now().Before(pair.Leaf.NotAfter) {
+	if route == "" || dial == nil || !usable(pair.Leaf, time.Now()) {
 		s.reset(id, "unknown_route")
 		return
 	}

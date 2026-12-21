@@ -156,14 +156,81 @@ func (c *Client) request(ctx context.Context, method, path, token string, body, 
 	}
 }
 
-func certificate(value *identity) (*tls.Certificate, error) {
-	pair, err := tls.X509KeyPair(append(append([]byte{}, value.certificate...), value.chain...), value.key)
+const certificateSkew = 5 * time.Minute
+
+func pemBundle(parts ...[]byte) []byte {
+	var out []byte
+	for _, part := range parts {
+		part = bytes.TrimSpace(part)
+		if len(part) == 0 {
+			continue
+		}
+		out = append(out, part...)
+		out = append(out, '\n')
+	}
+	return out
+}
+
+func parseChain(chain []byte) ([]*x509.Certificate, error) {
+	var certs []*x509.Certificate
+	rest := bytes.TrimSpace(chain)
+	for len(rest) > 0 {
+		block, remaining := pem.Decode(rest)
+		if block == nil || block.Type != "CERTIFICATE" || len(block.Headers) != 0 {
+			return nil, errors.New("malformed certificate chain PEM")
+		}
+		cert, err := x509.ParseCertificate(block.Bytes)
+		if err != nil {
+			return nil, err
+		}
+		certs = append(certs, cert)
+		rest = bytes.TrimSpace(remaining)
+	}
+	return certs, nil
+}
+
+func verifyChain(leaf *x509.Certificate, chain []byte) error {
+	certs, err := parseChain(chain)
 	if err != nil {
-		return nil, errors.New("invalid OpenTunnel certificate or private key")
+		return err
+	}
+	previous := leaf
+	for _, cert := range certs {
+		if err := previous.CheckSignatureFrom(cert); err != nil {
+			return errors.New("certificate chain is not in issuer order")
+		}
+		previous = cert
+	}
+	return nil
+}
+
+func hasWildcard(leaf *x509.Certificate, hostname string) bool {
+	for _, name := range leaf.DNSNames {
+		if strings.EqualFold(strings.TrimSuffix(name, "."), "*."+hostname) {
+			return true
+		}
+	}
+	return false
+}
+
+func usable(leaf *x509.Certificate, now time.Time) bool {
+	return !now.Add(certificateSkew).Before(leaf.NotBefore) && now.Before(leaf.NotAfter)
+}
+
+func certificate(value *identity) (*tls.Certificate, error) {
+	pair, err := tls.X509KeyPair(pemBundle(value.certificate, value.chain), value.key)
+	if err != nil {
+		return nil, fmt.Errorf("invalid OpenTunnel certificate or private key for %s: %w", value.ID, err)
 	}
 	leaf, err := x509.ParseCertificate(pair.Certificate[0])
-	if err != nil || leaf.VerifyHostname(value.Hostname) != nil || leaf.VerifyHostname("probe."+value.Hostname) != nil {
-		return nil, errors.New("OpenTunnel certificate does not cover the tunnel hostname and wildcard")
+	if err != nil {
+		return nil, fmt.Errorf("invalid OpenTunnel leaf certificate for %s: %w", value.ID, err)
+	}
+	if leaf.VerifyHostname(value.Hostname) != nil || !hasWildcard(leaf, value.Hostname) {
+		return nil, fmt.Errorf("OpenTunnel certificate for %s does not cover %s and its wildcard subdomains", value.ID, value.Hostname)
+	}
+	if err := verifyChain(leaf, value.chain); err != nil {
+		return nil, fmt.Errorf("invalid OpenTunnel certificate chain for %s: %w", value.ID, err)
 	}
 	pair.Leaf = leaf
 	value.CertificateExpiry = leaf.NotAfter
@@ -232,7 +299,7 @@ func (c *Client) ensure(ctx context.Context) (*identity, *tls.Certificate, error
 			}
 		}
 	}
-	for {
+	for attempt := 0; ; attempt++ {
 		updated, updatedPair, err := c.refresh(ctx, value)
 		if err != nil {
 			var response *apiError
@@ -247,7 +314,7 @@ func (c *Client) ensure(ctx context.Context) (*identity, *tls.Certificate, error
 		if pair != nil {
 			return value, pair, nil
 		}
-		if err := pause(ctx, 2*time.Second); err != nil {
+		if err := pause(ctx, backoff(attempt, 8*time.Second)); err != nil {
 			return nil, nil, err
 		}
 	}
@@ -265,12 +332,13 @@ func (c *Client) refresh(ctx context.Context, current *identity) (*identity, *tl
 		return current, nil, nil
 	}
 	updated := *current
-	updated.certificate, updated.chain = []byte(info.State.Certificate), []byte(info.State.Chain)
+	updated.certificate = pemBundle([]byte(info.State.Certificate))
+	updated.chain = pemBundle([]byte(info.State.Chain))
 	pair, err := certificate(&updated)
 	if err != nil {
 		return nil, nil, err
 	}
-	if !time.Now().Before(pair.Leaf.NotAfter) {
+	if !usable(pair.Leaf, time.Now()) {
 		return current, nil, nil
 	}
 	if err := c.store.save(&updated); err != nil {

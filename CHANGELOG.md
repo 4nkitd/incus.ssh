@@ -2,6 +2,12 @@
 
 Notable changes to incus.ssh.
 
+## v0.6.1 - 2026-12-21
+
+- OpenTunnel certificate renewal now joins leaf and chain PEM blocks with newlines, validates chain PEM blocks and issuer order, and normalises saved PEM files. Relay responses with trimmed certificates no longer fail parsing.
+- Certificate checks require a real wildcard SAN, not a literal probe hostname. Renewals dated in the future are not activated early, and certificates outside their validity window (with a small clock-skew allowance) are not served.
+- Certificate issuance polling reuses the existing bounded backoff instead of a fixed two-second pause.
+
 ## v0.6.0 - 2026-11-18
 
 - Stock SSH clients can target a running container with `ssh -p 2222 USER+NAME@GATEWAY [COMMAND]`. Shell and exec requests go straight to that guest. The gateway still checks the user's registered key, project and container ownership. No guest SSH daemon is required.

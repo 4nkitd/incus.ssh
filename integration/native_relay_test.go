@@ -117,7 +117,8 @@ func (r *nativeRelay) serve(w http.ResponseWriter, req *http.Request) {
 		io.WriteString(w, `{"state":{"type":"issuing"}}`)
 		return
 	}
-	json.NewEncoder(w).Encode(map[string]any{"state": map[string]string{"type": "ready", "certificate": r.cert, "chain": ""}})
+	chain := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: r.ca.Raw})
+	json.NewEncoder(w).Encode(map[string]any{"state": map[string]string{"type": "ready", "certificate": strings.TrimSpace(r.cert), "chain": string(chain)}})
 }
 
 func (r *nativeRelay) bridge(w http.ResponseWriter, req *http.Request) {

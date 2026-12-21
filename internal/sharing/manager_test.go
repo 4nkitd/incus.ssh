@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -119,7 +120,7 @@ func managerFixture(t *testing.T) (*Manager, *source, *atomic.Int32) {
 			ioJSON(w, map[string]any{"state": map[string]string{"type": "issuing"}})
 			return
 		}
-		ioJSON(w, map[string]any{"state": map[string]string{"type": "ready", "certificate": cert, "chain": ""}})
+		ioJSON(w, map[string]any{"state": map[string]string{"type": "ready", "certificate": strings.TrimSpace(cert), "chain": ""}})
 	}))
 	t.Cleanup(server.Close)
 	source := &source{id: "immutable-first-instance"}

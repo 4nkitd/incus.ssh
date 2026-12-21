@@ -1,5 +1,9 @@
 # Verification records
 
+## v0.6.1 OpenTunnel certificate hardening
+
+Unit tests cover trimmed PEM certificates, empty and trailing-newline chain shapes, malformed and reserved chain blocks, reversed issuer order, literal probe SAN rejection, future-dated renewal deferral and normalized on-disk PEM. The fake relay and native/sharing fixtures now return trimmed certificates with PEM chains.
+
 ## v0.6.0 direct guest SSH
 
 The Linux amd64 builder passed `go test -race -count=1 ./...`, `go vet ./...` and `go mod verify` with Go 1.27.4. Transport tests used a loopback gateway and a fake backend. A stock OpenSSH client verified binary stdin/stdout, separate stderr and exit code 37. Other tests covered guest selection, wrong keys, ownership, shell versus exec and rejection of the management SFTP subsystem on direct logins. The opt-in native Incus QA suite was not enabled on this builder.

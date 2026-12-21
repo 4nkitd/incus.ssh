@@ -52,7 +52,7 @@ Deploy OCI images from Docker Hub or approved HTTPS registries, launch Kali, Alp
 
 [Website](https://4nkitd.github.io/incus.ssh/) · [Documentation](https://4nkitd.github.io/incus.ssh/docs.html) · [Releases](https://github.com/4nkitd/incus.ssh/releases) · [Issues](https://github.com/4nkitd/incus.ssh/issues) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT license](LICENSE)
 
-Current release: [v0.6.0](https://github.com/4nkitd/incus.ssh/releases/tag/v0.6.0). SCP/SFTP needs a guest SFTP server. [Explicit per-port HTTPS sharing](https://4nkitd.github.io/incus.ssh/docs.html#sharing) is opt-in and experimental. The executable and service are named `incus-for-devs`.
+Current release: [v0.6.1](https://github.com/4nkitd/incus.ssh/releases/tag/v0.6.1). SCP/SFTP needs a guest SFTP server. [Explicit per-port HTTPS sharing](https://4nkitd.github.io/incus.ssh/docs.html#sharing) is opt-in and experimental. The executable and service are named `incus-for-devs`.
 
 [Token-protected REST and HTTP MCP](docs/api.md) manage containers and guest commands. Access is disabled until the user generates a token over SSH. Caddy HTTPS setup is opt-in.
 

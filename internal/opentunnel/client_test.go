@@ -146,7 +146,8 @@ func (r *testRelay) serve(w http.ResponseWriter, req *http.Request) {
 		w.WriteHeader(r.getStatus)
 		return
 	}
-	json.NewEncoder(w).Encode(map[string]any{"state": map[string]string{"type": "ready", "certificate": r.cert, "chain": "", "expiry": time.Now().Add(60 * 24 * time.Hour).Format(time.RFC3339)}})
+	chain := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: r.ca.Raw})
+	json.NewEncoder(w).Encode(map[string]any{"state": map[string]string{"type": "ready", "certificate": strings.TrimSpace(r.cert), "chain": string(chain), "expiry": time.Now().Add(60 * 24 * time.Hour).Format(time.RFC3339)}})
 }
 
 func (r *testRelay) bridge(w http.ResponseWriter, req *http.Request) {
