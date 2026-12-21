@@ -2,7 +2,9 @@
 
 ## v0.6.1 OpenTunnel certificate hardening
 
-Unit tests cover trimmed PEM certificates, empty and trailing-newline chain shapes, malformed and reserved chain blocks, reversed issuer order, literal probe SAN rejection, future-dated renewal deferral and normalized on-disk PEM. The fake relay and native/sharing fixtures now return trimmed certificates with PEM chains.
+`go vet ./...` and `go test -race -count=1 ./internal/opentunnel/... ./internal/sharing/... ./integration/...` passed on macOS arm64 with Go 1.27.4, along with the six documentation site tests. Unit tests cover trimmed PEM certificates, empty and trailing-newline chain shapes, malformed and reserved chain blocks, reversed issuer order, literal probe SAN rejection, future-dated renewal deferral and normalized on-disk PEM. The fake relay and native/sharing fixtures now return trimmed certificates with PEM chains.
+
+The full unfiltered suite hit the documented macOS PTY timeout in `internal/incus` (unchanged packages), so the Linux builder race suite remains the reference for full coverage. The v0.6.1 archives were cross-built on macOS arm64 with Go 1.27.4 after the cosmic builder became unavailable: the Darwin binary reported `incus.ssh v0.6.1`, archive entry allowlists and SHA-256 checksums matched `scripts/release.sh`, and the Linux binary was built with the same embedded version but not executed natively.
 
 ## v0.6.0 direct guest SSH
 

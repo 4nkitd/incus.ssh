@@ -3,8 +3,8 @@ set -euo pipefail
 umask 077
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 
-version=v0.6.0
-archive_sha256=8b43dcf2b2cf5981b64ef8be19f9692b09200e2abb2cfe3a78bdea5c9d038354
+version=v0.6.1
+archive_sha256=776bf4482771bffadf3575fc6410cddce2e874f1e800963aaf6b20b7563fcbc2
 repo=https://github.com/4nkitd/incus.ssh
 config=/etc/incus-for-devs/config.json
 state=/var/lib/incus-for-devs
@@ -28,7 +28,7 @@ Options:
   --yes               Confirm noninteractive setup; requires --ssh-key-file.
   --help              Show this help without changing anything.
 
-Installs released v0.6.0, Incus, a private SSH gateway, a directory pool,
+Installs released v0.6.1, Incus, a private SSH gateway, a directory pool,
 a managed bridge, a cached Ubuntu image and one restricted user/project.
 Never upgrades or restarts an existing gateway. No guest port is published.
 USAGE
